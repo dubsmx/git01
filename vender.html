@@ -1,0 +1,207 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Vende tus entradas · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+<script defer src="/app.js"></script>
+
+<main class="container section">
+  <h1>Vende tus entradas</h1>
+
+  <!-- Pantalla de inicio -->
+  <section class="card w-start card--elev" id="startScreen" style="margin-top:8px">
+    <div class="card__body">
+      <div class="option" data-val="import">
+        <h4>Vender una entrada comprada o importada aquí</h4>
+        <small>Crea un anuncio con las entradas.</small>
+      </div>
+      <div class="option" data-val="other" style="margin-top:8px">
+        <h4>Vender otra entrada</h4>
+        <small>Sube, selecciona y vende entradas fácilmente.</small>
+      </div>
+
+      <p class="muted" style="margin:18px 4px 6px">¿POR QUÉ QUIERES VENDER TU ENTRADA?</p>
+      <div class="option" data-val="issue">
+        <h4>Hay algún problema con una entrada comprada</h4>
+        <small>Por ejemplo: la fecha no coincide, descripción o evento incorrecto, etc.</small>
+      </div>
+      <div class="option" data-val="cantgo" style="margin-top:8px">
+        <h4>No puedo ir al evento</h4>
+        <small>Puedes seleccionar las entradas que quieras vender.</small>
+      </div>
+
+      <div class="w-actions">
+        <a class="btn btn--outline" href="/">Volver</a>
+        <button class="btn btn--primary" id="goWizard">Siguiente</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wizard -->
+  <section id="wizard" class="wizard" style="display:none">
+    <p class="muted">¡Completa todos los pasos enumerados a continuación para vender tus entradas rápidamente!</p>
+    <div class="progress-wrap"><div id="progress" class="progress"></div></div>
+
+    <div class="w-steps" id="steps">
+      <article class="step open" data-key="event">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Evento</h3>
+            <p class="step__subtitle" id="s_event_sub">Selecciona el evento</p>
+          </div>
+          <span class="badge" id="s_event_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="form">
+            <div class="input"><label>Buscar evento (artista/venue)</label><input id="evQuery" placeholder="Ej. Oasis, Foro Sol"></div>
+            <div class="input"><label>Ciudad</label><input id="evCity" placeholder="Ciudad de México, MX"></div>
+            <div class="input"><label>Recinto</label><input id="evVenue" placeholder="Foro Sol"></div>
+            <div class="input"><label>Fecha</label><input id="evDate" type="date"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step" data-key="type">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Tipo de entrada</h3>
+            <p class="step__subtitle" id="s_type_sub">Elige el tipo</p>
+          </div>
+          <span class="badge" id="s_type_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="input">
+            <label>Tipo</label>
+            <select id="ticketType">
+              <option value="">Selecciona</option>
+              <option>General</option><option>VIP</option><option>Platea</option><option>Cancha</option>
+            </select>
+          </div>
+          <div class="input"><label>Cantidad</label><input id="qty" type="number" min="1" value="1"></div>
+        </div>
+      </article>
+
+      <article class="step" data-key="files">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Sube tus entradas</h3>
+            <p class="step__subtitle" id="s_files_sub">0 entradas a la venta</p>
+          </div>
+          <span class="badge" id="s_files_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <label class="uploader" id="uploader">
+            <input id="files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple>
+            <div>Arrastra y suelta tus archivos aquí o <span class="link" id="pick">explora</span></div>
+            <div class="files" id="fileList"></div>
+          </label>
+        </div>
+      </article>
+
+      <article class="step" data-key="info">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Información adicional</h3>
+            <p class="step__subtitle" id="s_info_badge">Opcional</p>
+          </div>
+          <span class="badge">Opcional</span>
+        </div>
+        <div class="step__body">
+          <div class="input"><label>Notas para el comprador</label><textarea id="notes" rows="3" placeholder="Ej. La transferencia es por Ticketmaster, envío por correo en 24h, etc."></textarea></div>
+        </div>
+      </article>
+
+      <article class="step" data-key="origprice">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Precio original de la entrada</h3>
+            <p class="step__subtitle" id="s_orig_sub">El importe que pagaste originalmente</p>
+          </div>
+          <span class="badge" id="s_orig_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="price-row">
+            <div class="input"><label>Precio original (MXN)</label><input id="priceOriginal" type="number" min="1" step="0.01"></div>
+            <div class="input"><label>Tarifa/fees (opcional)</label><input id="feeOriginal" type="number" min="0" step="0.01" value="0"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step" data-key="saleprice">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Fija tu precio de venta</h3>
+            <p class="step__subtitle" id="s_sale_sub">El precio al que quieres vender cada entrada</p>
+          </div>
+          <span class="badge" id="s_sale_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="price-row">
+            <div class="input"><label>Precio de venta por entrada (MXN)</label><input id="priceSale" type="number" min="1" step="0.01"></div>
+            <div class="input"><label>Tipo de entrega</label>
+              <select id="transferType"><option value="digital">Digital</option><option value="fisico">Físico</option></select>
+            </div>
+          </div>
+          <div class="helper-row" style="margin-top:6px"><span class="dot"></span> Recibirás el dinero cuando el comprador confirme la entrega.</div>
+        </div>
+      </article>
+
+      <article class="step" data-key="phone">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Número de teléfono</h3>
+            <p class="step__subtitle" id="s_phone_sub">Añade un número donde contactarte</p>
+          </div>
+          <span class="badge" id="s_phone_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="input"><label>Teléfono</label><input id="phone" placeholder="+52..." /></div>
+          <div class="form-actions"><button class="btn btn--primary" id="savePhone">Guardar</button></div>
+        </div>
+      </article>
+
+      <article class="step" data-key="identity">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Identidad verificada</h3>
+            <p class="step__subtitle" id="s_id_sub">Proporciona tus datos personales</p>
+          </div>
+          <span class="badge" id="s_id_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="form">
+            <div class="input"><label>Nombre completo</label><input id="idName"></div>
+            <div class="input"><label>Calle y número</label><input id="idStreet"></div>
+            <div class="input"><label>Ciudad</label><input id="idCity"></div>
+            <div class="input"><label>Estado</label><input id="idState"></div>
+            <div class="input"><label>Código postal</label><input id="idZip"></div>
+            <div class="input"><label>CURP</label><input id="idCurp"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn--primary" id="saveId">Guardar</button></div>
+        </div>
+      </article>
+
+      <article class="step" data-key="bank">
+        <div class="step__head">
+          <div>
+            <h3 class="step__title">Datos bancarios</h3>
+            <p class="step__subtitle" id="s_bank_sub">Necesarios para recibir tus pagos</p>
+          </div>
+          <span class="badge" id="s_bank_badge">Completa este paso</span>
+        </div>
+        <div class="step__body">
+          <div class="input"><label>Número de cuenta (16 dígitos)</label><input id="bankAcc" maxlength="16" pattern="\\d{16}"></div>
+          <div class="form-actions"><button class="btn btn--primary" id="saveBank">Guardar</button></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="w-actions">
+      <button class="btn btn--outline" id="resetAll">Eliminar y empezar de nuevo</button>
+      <button class="btn btn--primary" id="createListing">Crear anuncio</button>
+    </div>
+  </section>
+</main>
+
+<script defer src="/sell.js"></script>
+</body></html>

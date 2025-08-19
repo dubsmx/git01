@@ -1,0 +1,32 @@
+﻿<!doctype html><html lang="es-MX"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin · Reboot</title><link rel="stylesheet" href="globals.css"><link rel="stylesheet" href="styles.css"></head><body>
+<main class="container section" style="max-width:980px">
+  <h1>Panel Admin</h1>
+  <form id="adminLogin" class="newsletter__form" style="gap:8px"><input id="pass" type="password" placeholder="Contraseña admin"><button class="btn btn--primary">Entrar</button></form>
+  <p class="muted" id="aMsg"></p>
+  <div id="dash" style="display:none">
+    <h3>Usuarios</h3><div id="users"></div>
+    <h3>Órdenes</h3><div id="orders"></div>
+  </div>
+</main>
+<script>
+const $msg=aMsg,$dash=document.getElementById('dash');
+document.getElementById('adminLogin').onsubmit=async(e)=>{e.preventDefault();
+  const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pass.value})});
+  if(r.ok){$msg.textContent='OK'; $dash.style.display='block'; load();}
+  else{$msg.textContent='Contraseña incorrecta';}
+};
+async function load(){
+  const u=await (await fetch('/api/admin/users')).json();
+  users.innerHTML=u.map(x=>`<div class="card" style="margin:6px 0"><div class="card__body"><b>${x.email}</b> · ${x.verified?'✔️ verificado':'—'} <button data-id="${x.id}" class="btn btn--outline vbtn">${x.verified?'Quitar':'Verificar'}</button></div></div>`).join('');
+  const o=await (await fetch('/api/admin/orders')).json();
+  orders.innerHTML=o.map(o=>`<div class="card" style="margin:6px 0"><div class="card__body"><b>${o.id}</b> · ${o.status} · ${o.amount?('MXN '+o.amount):''} · ${o.listingId||''}</div></div>`).join('');
+}
+document.addEventListener('click',async(e)=>{const b=e.target.closest('.vbtn'); if(!b) return;
+  await fetch('/api/admin/verify-seller',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:b.dataset.id})});
+  load();
+});
+</script>
+<script defer src="/app.js"></script>
+</body></html>
+

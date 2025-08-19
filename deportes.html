@@ -1,0 +1,14 @@
+﻿<!doctype html><html lang="es-MX"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Deportes · Reboot</title><link rel="stylesheet" href="globals.css"><link rel="stylesheet" href="styles.css"></head><body>
+<header class="nav"><div class="container nav__row"><a class="logo" href="/">Reboot</a>
+<nav class="nav__links"><a class="sell" href="/vender">Vender</a><a href="/login" class="login">Iniciar sesión</a></nav>
+<button class="nav__toggle" aria-label="Abrir menú"><span></span><span></span><span></span></button></div></header>
+<main class="container section"><h1>Deportes</h1><div id="cards" class="grid"></div></main>
+<script>
+document.querySelector(".nav__toggle").onclick=()=>document.body.classList.toggle("menu-open");
+fetch('/api/events').then(r=>r.json()).then(all=>{
+  const list=all.filter(e=>e.type==='sports');
+  const fmt=d=>new Date(d).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('cards').innerHTML=list.map(e=>`<article class="card"><div class="card__media"></div><div class="card__body"><h3 class="card__title">${e.title}</h3><p class="card__meta">${e.city} · ${e.venue} · ${fmt(e.date)}</p><div class="card__bottom"><a class="btn btn--primary" href="/evento?id=${e.id}">Ver entradas</a></div></div></article>`).join('');
+});
+</script></body></html>

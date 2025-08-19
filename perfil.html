@@ -1,0 +1,137 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Configuración de tu cuenta · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+<script defer src="/app.js"></script>
+<main class="container section" style="max-width:1000px">
+  <div class="card card--elev"><div class="card__body" style="display:flex;gap:16px;align-items:center">
+    <div class="avatar" id="avBig" style="width:64px;height:64px;font-size:1.4rem">U</div>
+    <div>
+      <h1 id="userName">Mi cuenta</h1>
+      <p class="muted"><span id="soldCount">0</span> entradas vendidas</p>
+    </div>
+    <form id="photoForm" style="margin-left:auto"><input type="file" id="photo" accept="image/*" hidden><button class="btn btn--outline" id="photoBtn" type="button">Cambiar foto</button></form>
+  </div></div>
+
+  <section class="grid" style="margin-top:16px;grid-template-columns:1fr 1fr;gap:16px">
+    <article class="card"><div class="card__body">
+      <h3>Información básica</h3>
+      <div class="menu-sep"></div>
+      <p class="card__meta">Dirección de correo electrónico <span id="emailBadge"></span></p>
+      <p id="emailVal"></p>
+      <div class="form-actions"><button class="btn btn--outline" id="editEmail">Editar</button></div>
+      <div class="menu-sep"></div>
+      <p class="card__meta">Número de teléfono <span id="phoneBadge"></span></p>
+      <p id="phoneVal"></p>
+      <div class="form-actions"><button class="btn btn--outline" id="editPhone">Editar</button></div>
+      <div class="menu-sep"></div>
+      <h4>Verificación de identidad</h4>
+      <p class="muted">Añade tu nombre completo y domicilio. CURP requerida.</p>
+      <div id="idSummary"></div>
+      <div class="form-actions"><button class="btn btn--outline" id="editId">Verificar identidad</button></div>
+    </div></article>
+
+    <article class="card"><div class="card__body">
+      <h3>Información de pago</h3>
+      <div class="menu-sep"></div>
+      <p class="card__meta">Detalles bancarios</p>
+      <p id="bankSummary" class="muted">Aún no configurado.</p>
+      <div class="form-actions"><button class="btn btn--outline" id="editBank">Editar</button></div>
+      <div class="menu-sep"></div>
+      <p class="card__meta">Pagos</p>
+      <div id="payouts"></div>
+    </div></article>
+  </section>
+</main>
+
+<!-- Diálogos simples -->
+<dialog id="dlgEmail"><form method="dialog" class="form">
+  <h3>Editar correo</h3>
+  <div class="input"><label>Correo</label><input id="fEmail" type="email" required></div>
+  <div class="form-actions"><button>Cancelar</button><button class="btn btn--primary" id="saveEmail" value="ok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgPhone"><form method="dialog" class="form">
+  <h3>Editar teléfono</h3>
+  <div class="input"><label>Teléfono</label><input id="fPhone" placeholder="+52..." required></div>
+  <div class="form-actions"><button>Cancelar</button><button class="btn btn--primary" id="savePhone" value="ok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgId"><form method="dialog" class="form">
+  <h3>Verificación de identidad</h3>
+  <div class="input"><label>Nombre completo</label><input id="idName" required></div>
+  <div class="input"><label>Calle y número</label><input id="idStreet" required></div>
+  <div class="input"><label>Ciudad</label><input id="idCity" required></div>
+  <div class="input"><label>Estado</label><input id="idState" required></div>
+  <div class="input"><label>Código postal</label><input id="idZip" required></div>
+  <div class="input"><label>CURP</label><input id="idCurp" required></div>
+  <div class="form-actions"><button>Cancelar</button><button class="btn btn--primary" id="saveId" value="ok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgBank"><form method="dialog" class="form">
+  <h3>Cuenta bancaria (16 dígitos)</h3>
+  <div class="input"><label>Número de cuenta</label><input id="bankAcc" maxlength="16" minlength="16" pattern="\\d{16}" required></div>
+  <div class="form-actions"><button>Cancelar</button><button class="btn btn--primary" id="saveBank" value="ok">Guardar</button></div>
+</form></dialog>
+
+<script>
+async function jget(u){ const r=await fetch(u); if(!r.ok) throw 0; return r.json(); }
+async function jpost(u,d){ const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}); if(!r.ok) throw 0; return r.json(); }
+
+(async ()=>{
+  const me = await jget("/api/me").catch(()=>null);
+  if(!me){ location.href="/login"; return; }
+
+  document.getElementById("avBig").textContent=(me.name||me.email||'U').charAt(0).toUpperCase();
+  document.getElementById("userName").textContent=me.name||me.email;
+  // Datos de cuenta
+  const acc = await jget("/api/account");
+  const v = s=> s ? '<span class="badge-icon inline" title="Verificado"></span>' : '<span class="muted">No verificado</span>';
+  document.getElementById("emailVal").textContent = acc.email||me.email;
+  document.getElementById("emailBadge").innerHTML = v(!!acc.emailVerified);
+  document.getElementById("phoneVal").textContent = acc.phone || "—";
+  document.getElementById("phoneBadge").innerHTML = v(!!acc.phoneVerified);
+  document.getElementById("soldCount").textContent = acc.soldCount||0;
+
+  // Identidad
+  const idSum = acc.identity?.name
+    ? `<p>${acc.identity.name}</p><p class="muted">${acc.identity.street}, ${acc.identity.city}, ${acc.identity.state} ${acc.identity.zip}</p><p class="muted">CURP: ${acc.identity.curp}</p>`
+    : '<p class="muted">Aún no verificado.</p>';
+  document.getElementById("idSummary").innerHTML = idSum;
+
+  // Banco
+  document.getElementById("bankSummary").textContent = acc.bank?.preview || "Aún no configurado.";
+
+  // Payouts
+  document.getElementById("payouts").innerHTML = (acc.payouts||[]).map(p=>`<p class="card__meta">#${p.id} · ${p.status} · MXN ${p.amount||0}</p>`).join('') || '<p class="muted">Sin pagos aún.</p>';
+
+  // Handlers de edición
+  const dEmail = document.getElementById('dlgEmail');
+  const dPhone = document.getElementById('dlgPhone');
+  const dId = document.getElementById('dlgId');
+  const dBank = document.getElementById('dlgBank');
+
+  document.getElementById('editEmail').onclick=()=>{ document.getElementById('fEmail').value=acc.email||me.email; dEmail.showModal(); };
+  document.getElementById('editPhone').onclick=()=>{ document.getElementById('fPhone').value=acc.phone||''; dPhone.showModal(); };
+  document.getElementById('editId').onclick=()=>{ (acc.identity||{}); dId.showModal(); };
+  document.getElementById('editBank').onclick=()=>{ dBank.showModal(); };
+
+  document.getElementById('saveEmail').onclick=async()=>{ await jpost('/api/account/email',{email:document.getElementById('fEmail').value}); location.reload(); };
+  document.getElementById('savePhone').onclick=async()=>{ await jpost('/api/account/phone',{phone:document.getElementById('fPhone').value}); location.reload(); };
+  document.getElementById('saveId').onclick=async()=>{ await jpost('/api/account/identity',{
+    name:document.getElementById('idName').value, street:document.getElementById('idStreet').value, city:document.getElementById('idCity').value,
+    state:document.getElementById('idState').value, zip:document.getElementById('idZip').value, curp:document.getElementById('idCurp').value
+  }); location.reload(); };
+  document.getElementById('saveBank').onclick=async()=>{ await jpost('/api/account/bank',{account:document.getElementById('bankAcc').value}); location.reload(); };
+
+  // Foto (usa /api/upload existente)
+  document.getElementById('photoBtn').onclick=()=>document.getElementById('photo').click();
+  document.getElementById('photo').addEventListener('change', async (e)=>{
+    const f=e.target.files?.[0]; if(!f) return;
+    const fd=new FormData(); fd.append('file',f);
+    const r=await fetch('/api/upload',{method:'POST',body:fd}); if(r.ok){ await jpost('/api/account/profile',{photoUrl:(await r.json()).path}); location.reload(); }
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,198 @@
+﻿const express = require("express");
+const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
+require("dotenv").config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+app.use(cors());
+app.use(express.json());
+
+const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, "data");
+const EVENTS_PATH = path.join(DATA_DIR, "events.json");
+const LISTINGS_PATH = path.join(DATA_DIR, "listings.json");
+
+function readJson(p, fb){ try{ return JSON.parse(fs.readFileSync(p,"utf8")); }catch(e){ return fb; } }
+function writeJson(p, data){ fs.writeFileSync(p, JSON.stringify(data, null, 2)); }
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ---- Seeds (si no existen) ----
+if (!fs.existsSync(EVENTS_PATH)) writeJson(EVENTS_PATH, [
+  { id:"ev_1", title:"The Weeknd",        type:"music",  city:"CDMX",       venue:"Foro Sol",            date:"2025-10-10" },
+  { id:"ev_2", title:"Rauw Alejandro",    type:"music",  city:"Monterrey",  venue:"Arena MTY",           date:"2025-11-02" },
+  { id:"ev_3", title:"Feria del Arte",    type:"arts",   city:"CDMX",       venue:"Citibanamex",         date:"2025-09-12" },
+  { id:"ev_4", title:"Tigres vs Rayados", type:"sports", city:"Monterrey",  venue:"El Volcán",           date:"2025-08-28" },
+  { id:"ev_5", title:"Harlem Globetrotters", type:"sports", city:"Guadalajara", venue:"Arena GDL",       date:"2025-12-01" },
+  { id:"ev_6", title:"Festival Reboot",   type:"music",  city:"CDMX",       venue:"Parque Bicentenario", date:"2025-09-21" }
+]);
+if (!fs.existsSync(LISTINGS_PATH)) writeJson(LISTINGS_PATH, [
+  { id:"li_seed1", eventId:"ev_1", price:1500, quantity:1, transferType:"digital", status:"active" }
+]);
+
+// ---- ENV público para el frontend ----
+app.get("/env.js",(req,res)=>{
+  const pub = process.env.MP_PUBLIC_KEY || "TEST-xxxxxxxxxxxxxxxxxxxx";
+  res.type("application/javascript").send("window.ENV = { MP_PUBLIC_KEY: " + JSON.stringify(pub) + " };");
+});
+
+// ---- API ----
+app.get("/api/events",(req,res)=>{
+  const q    = (req.query.q||"").toString().toLowerCase();
+  const city = (req.query.city||"").toString();
+  const date = (req.query.date||"").toString();
+  let evs = readJson(EVENTS_PATH, []);
+  if(q){ evs = evs.filter(e => (e.title||"").toLowerCase().includes(q) || (e.venue||"").toLowerCase().includes(q)); }
+  if(city){ evs = evs.filter(e => e.city === city); }
+  if(date){ evs = evs.filter(e => e.date === date); }
+  res.json(evs);
+});
+
+app.get("/api/events/:id",(req,res)=>{
+  const ev = readJson(EVENTS_PATH, []).find(e => e.id === req.params.id);
+  if (!ev) return res.status(404).json({error:"Not found"});
+  res.json(ev);
+});
+
+app.get("/api/events/:id/listings",(req,res)=>{
+  const ls = readJson(LISTINGS_PATH, []).filter(l => l.eventId === req.params.id && l.status !== "deleted");
+  res.json(ls);
+});
+
+const { randomUUID } = require("crypto");
+app.post("/api/listings",(req,res)=>{
+  const body = req.body || {};
+  const title = body.title, city = body.city, venue = body.venue, date = body.date;
+  const price = Number(body.price), quantity = parseInt(body.quantity||"1",10), transferType = body.transferType || "digital";
+  const eventId = body.eventId;
+
+  if(!eventId && (!title || !city || !venue || !date)){ return res.status(400).json({error:"Campos requeridos"}); }
+  if(!price || !quantity){ return res.status(400).json({error:"Precio y cantidad requeridos"}); }
+
+  const events = readJson(EVENTS_PATH, []);
+  let ev = events.find(e => e.id === eventId);
+  if(!ev){
+    ev = { id: "ev_"+randomUUID().slice(0,8), title: title, city: city, venue: venue, date: date, type: body.type || "music" };
+    events.push(ev); writeJson(EVENTS_PATH, events);
+  }
+  const listings = readJson(LISTINGS_PATH, []);
+  const listing = { id:"li_"+randomUUID().slice(0,8), eventId:ev.id, price:price, quantity:quantity, transferType:transferType, status:"active" };
+  listings.push(listing); writeJson(LISTINGS_PATH, listings);
+  res.json({ ok:true, event: ev, listing });
+});
+
+// ---- Mercado Pago: crear preferencia ----
+app.post("/api/create_preference", async (req,res)=>{
+  try{
+    const token = process.env.MP_ACCESS_TOKEN;
+    if(!token){ return res.status(500).json({ error:"missing_token", message:"MP_ACCESS_TOKEN faltante en .env" }); }
+
+    let items = (req.body && Array.isArray(req.body.items)) ? req.body.items : null;
+
+    // Si mandan listingId, armamos el item leyendo data/events.json y data/listings.json
+    if(!items && req.body && req.body.listingId){
+      const fs = require("fs");
+      const path = require("path");
+      const dataDir = path.join(__dirname,"data");
+      const evsP = path.join(dataDir,"events.json");
+      const lsP  = path.join(dataDir,"listings.json");
+      const read = (p, fb)=>{ try{ if(fs.existsSync(p)) return JSON.parse(fs.readFileSync(p,"utf8")||"[]"); }catch(_){ } return fb; };
+      const listings = read(lsP, []);
+      const events   = read(evsP, []);
+      const li = listings.find(l => String(l.id) === String(req.body.listingId));
+      if(!li){ return res.status(404).json({ error:"listing_not_found", message:"Listing no encontrado" }); }
+      const ev = events.find(e => String(e.id) === String(li.eventId)) || {};
+      const title = (ev.title || "Evento") + " · " + (ev.venue || "") + " · " + (ev.city || "");
+      items = [{ title, quantity: 1, unit_price: Number(li.price) || 1500, currency_id: "MXN" }];
+    }
+
+    if(!items || !items.length){
+      return res.status(400).json({ error:"bad_request", message:"items requeridos" });
+    }
+
+    const base = process.env.BACKEND_URL || (req.protocol + "://" + req.get("host"));
+    const payload = {
+      items: items,
+      back_urls: {
+        success: base + "/success.html",
+        failure: base + "/failure.html",
+        pending: base + "/pending.html"
+      },
+      auto_return: "approved",
+      statement_descriptor: "REBOOT",
+      external_reference: "order-" + Date.now()
+    };
+
+    const resp = await fetch("https://api.mercadopago.com/checkout/preferences",{
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type":"application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(()=> ({}));
+    if(!resp.ok){
+      console.error("MP PREF ERROR", { status: resp.status, data });
+      return res.status(502).json({
+        error:"mp_error",
+        status: resp.status,
+        message: (data && (data.message || data.error)) || "Mercado Pago rechazó la preferencia",
+        raw: data
+      });
+    }
+    return res.json({ id: data.id, init_point: data.init_point, sandbox_init_point: data.sandbox_init_point });
+  }catch(e){
+    console.error("create_preference catch", e);
+    return res.status(500).json({ error:"internal", message: (e && e.message) || String(e) });
+  }
+});}
+
+    let items = (req.body && Array.isArray(req.body.items)) ? req.body.items : null;
+    if(!items && req.body && req.body.listingId){
+      const listings = readJson(LISTINGS_PATH, []); 
+      const events   = readJson(EVENTS_PATH, []);
+      const li = listings.find(l => l.id === req.body.listingId);
+      if(!li){ return res.status(404).json({ error:"listing_not_found", message:"Listing no encontrado" }); }
+      const ev = events.find(e => e.id === li.eventId) || {};
+      const title = (ev.title || "Evento") + " · " + (ev.venue || "") + " · " + (ev.date || "");
+      items = [{ title: title, quantity: 1, unit_price: Number(li.price), currency_id: "MXN" }];
+    }
+    if(!items || !items.length){ return res.status(400).json({ error:"bad_request", message:"items requeridos" }); }
+
+    const base = process.env.BACKEND_URL || (req.protocol + "://" + req.get("host"));
+    const payload = {
+      items: items,
+      back_urls: { success: base + "/success.html", failure: base + "/failure.html", pending: base + "/pending.html" },
+      auto_return: "approved",
+      statement_descriptor: "REBOOT",
+      external_reference: "order-" + Date.now()
+    };
+
+    const mpResp = await fetch("https://api.mercadopago.com/checkout/preferences", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await mpResp.json().catch(()=> ({}));
+    if(!mpResp.ok){
+      console.error("MP PREF ERROR", { status: mpResp.status, data });
+      return res.status(502).json({
+        error: "mp_error",
+        status: mpResp.status,
+        message: (data && (data.message || data.error)) || "Mercado Pago rechazó la preferencia",
+        cause: data && data.cause,
+        raw: data
+      });
+    }
+    res.json({ id: data.id, init_point: data.init_point, sandbox_init_point: data.sandbox_init_point });
+  }catch(e){
+    console.error("create_preference catch", e);
+    res.status(500).json({ error:"internal", message:String(e && e.message || e) });
+  }
+});
+
+// ---- static + home ----
+app.use(express.static(ROOT, { extensions:["html"] }));
+app.get("/", (req,res)=> res.sendFile(path.join(ROOT, "index.html")));
+
+app.listen(PORT, ()=> console.log("Reboot listo en http://localhost:"+PORT));
+

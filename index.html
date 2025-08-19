@@ -1,0 +1,165 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Reboot — Entradas a precio justo</title>
+<link rel="stylesheet" href="globals.css"><link rel="stylesheet" href="styles.css">
+</head><body>
+<div class="topbar"><div class="container topbar__inner"><img class="badge" src="assets/verified.svg" alt=""><span class="topbar__text">Reventa fan-to-fan · Precios a valor nominal (+fees) · Protección al comprador</span></div></div>
+<header class="nav"><div class="container nav__row"><a class="logo" href="index.html">Reboot</a><nav class="nav__links" aria-label="principal"><a href="conciertos.html">Conciertos</a><a href="deportes.html">Deportes</a><a href="sell.html">Vender</a><a href="help.html">Ayuda</a><a class="login" href="login.html">Iniciar sesión</a></nav><button class="nav__toggle" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button></div></header>
+<section class="hero hero--blue"><div class="container hero__inner">
+  <h1>Encuentra o vende tus entradas</h1>
+  <p class="hero__sub">Compra segura entre fans. Sin especulación.</p>
+  <div class="searchbar" role="search">
+    <input id="q" type="search" placeholder="Buscar artista, evento o recinto" autocomplete="off"/>
+    <select id="city"><option value="">Todas las ciudades</option><option>CDMX</option><option>Guadalajara</option><option>Monterrey</option></select>
+    <input id="date" type="date"/><button id="btnSearch" class="btn btn--primary">Buscar</button>
+  </div>
+  <div class="chips">
+    <button class="chip" data-chip="today">Hoy</button>
+    <button class="chip" data-chip="weekend">Este fin</button>
+    <button class="chip" data-chip="music">Música</button>
+    <button class="chip" data-chip="sports">Deportes</button>
+    <button class="chip" data-chip="arts">Arte & Cultura</button>
+  </div>
+  <div class="hero__meta"><strong id="resultsCount">0</strong> eventos disponibles en México</div>
+</div></section>
+
+<main class="container">
+  <section class="section">
+    <div class="section__head">
+      <h2 id="conciertos">Eventos populares</h2>
+      <div class="sort"><label for="sort">Ordenar:</label>
+        <select id="sort"><option value="date_asc">Fecha · más próximo</option><option value="title_asc">A-Z</option></select>
+      </div>
+    </div>
+    <div id="cards" class="grid"></div>
+  </section>
+
+  <section id="vender" class="cta-sell cta-sell--dark">
+    <div class="cta-sell__inner">
+      <div class="cta-sell__text">
+        <div class="cta-icon" aria-hidden="true"><img src="assets/img.png" alt=""></div>
+        <div><h3>Vende tus entradas en minutos</h3>
+          <p>Listar es gratis. Te pagamos automáticamente cuando el comprador confirma la entrega.</p>
+        </div>
+      </div>
+      <a class="btn btn--outline" href="vender.html">Comenzar a vender</a>
+    </div>
+  </section>
+
+  <section class="newsletter">
+    <h3>¿Quieres alertas cuando bajen de precio?</h3>
+    <form class="newsletter__form" onsubmit="event.preventDefault(); alert('¡Listo!');">
+      <input type="email" placeholder="Tu correo" required>
+      <button class="btn btn--primary">Crear alerta</button>
+    </form>
+    <small class="muted">Sin spam. Cancelas cuando quieras.</small>
+  </section>
+</main>
+
+<footer class="footer"><div class="container footer__row">
+  <small>© Reboot · De fans para fans</small>
+  <nav class="footer__links"><a href="how-does-it-work.html">Cómo funciona</a><a href="help.html">Ayuda</a><a href="terms.html">Términos</a><a href="privacy.html">Privacidad</a></nav></div></footer>
+
+
+<script defer src="/app.js"></script>
+
+
+<!-- REBOOT-HOME-FIX-START -->
+<script>
+(function(){
+  "use strict";
+  function $(sel, root){ return (root||document).querySelector(sel); }
+  function ensureCards(){
+    var el = document.getElementById("cards");
+    if(!el){
+      var cont = document.querySelector("main.container") || document.body;
+      el = document.createElement("div");
+      el.id = "cards";
+      el.className = "grid";
+      cont.appendChild(el);
+    }
+    return el;
+  }
+  var cardsEl = ensureCards();
+
+  // Imagenes por título (puedes cambiarlas por /assets/*.jpg si ya las tienes)
+  var IMG = {
+    "oasis":          "https://images.unsplash.com/photo-1546776310-eef45dd6d63c?q=80&w=1200&auto=format&fit=crop",
+    "bad bunny":      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop",
+    "rauw alejandro": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop",
+    "day zero tulum": "https://images.unsplash.com/photo-1507878866276-a947ef722fee?q=80&w=1200&auto=format&fit=crop",
+    "peso pluma":     "https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=1200&auto=format&fit=crop",
+    "karol g":        "https://images.unsplash.com/photo-1511192336575-5a79af67a629?q=80&w=1200&auto=format&fit=crop"
+  };
+  function imgFor(ev){
+    var key = (ev.title||"").toLowerCase().trim();
+    var url = IMG[key] || "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=1200&auto=format&fit=crop";
+    return "url('"+url+"')";
+  }
+
+  function cardHTML(ev){
+    var d = new Date(ev.date);
+    var date = isNaN(d) ? (ev.date||"") : d.toLocaleDateString("es-MX",{weekday:"long", day:"2-digit", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit"});
+    var venue = (ev.venue||"") + (ev.city? " · "+ev.city : "");
+    var bg = imgFor(ev);
+    return ''+
+    '<article class="event-card" style="--bg:'+bg+'">'+
+      '<div class="event-card__content">'+
+        '<span class="event-card__eyebrow">'+(ev.tag||"Live ’25 Tour")+'</span>'+
+        '<h3 class="event-card__title">'+(ev.title||"")+'</h3>'+
+        '<p class="event-card__venue">'+venue+'</p>'+
+        '<p class="event-card__date">'+
+          '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 2v4M16 2v4M3 9h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'+
+          date+
+        '</p>'+
+        '<a class="event-card__cta" href="evento.html?id='+(ev.id||"")+'">Comprar entradas</a>'+
+      '</div>'+
+    '</article>';
+  }
+
+  function render(list){
+    try{
+      cardsEl.innerHTML = list.map(cardHTML).join("");
+      var rc = document.getElementById("resultsCount"); if(rc) rc.textContent = String(list.length||0);
+    }catch(e){ console.error("Render error:", e); }
+  }
+
+  function fetchJson(url){
+    return fetch(url,{cache:"no-store"}).then(function(r){ if(!r.ok) return []; return r.json(); }).catch(function(){ return []; });
+  }
+  function normalize(a){ return Array.isArray(a) ? a.filter(function(e){ return e && e.title && e.date }) : [] }
+  function byDateAsc(a,b){ return new Date(a.date) - new Date(b.date) }
+
+  var FALLBACK = [
+    { id:"ev_oasis_cdmx_2025_09_13",    title:"Oasis",          type:"music", city:"CDMX",        venue:"Estadio GNP Seguros",     date:"2025-09-13T21:00:00" },
+    { id:"ev_badbunny_cdmx_2025_12_05", title:"Bad Bunny",      type:"music", city:"CDMX",        venue:"Estadio Azteca",          date:"2025-12-05T21:00:00" },
+    { id:"ev_badbunny_gdl_2025_12_08",  title:"Bad Bunny",      type:"music", city:"Guadalajara", venue:"Estadio Jalisco",         date:"2025-12-08T21:00:00" },
+    { id:"ev_rauw_mty_2025_11_02",      title:"Rauw Alejandro", type:"music", city:"Monterrey",   venue:"Arena Monterrey",         date:"2025-11-02T21:00:00" },
+    { id:"ev_rauw_cdmx_2025_11_05",     title:"Rauw Alejandro", type:"music", city:"CDMX",        venue:"Palacio de los Deportes", date:"2025-11-05T21:00:00" },
+    { id:"ev_dayzero_tulum_2026_01_10", title:"Day Zero Tulum", type:"music", city:"Tulum",       venue:"Zamna Tulum",             date:"2026-01-10T21:00:00" }
+  ];
+
+  function load(){
+    fetchJson("/api/events").then(function(a){
+      var list = normalize(a);
+      if(list.length){ render(list.sort(byDateAsc)); return; }
+      return fetchJson("/data/events.json").then(function(b){
+        var list2 = normalize(b);
+        if(list2.length){ render(list2.sort(byDateAsc)); return; }
+        render(FALLBACK.sort(byDateAsc));
+      });
+    }).catch(function(){
+      render(FALLBACK.sort(byDateAsc));
+    });
+  }
+
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", load); } else { load(); }
+})();
+</script>
+<!-- REBOOT-HOME-FIX-END -->
+</body></html>
+
+
+
+
+

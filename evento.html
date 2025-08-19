@@ -1,0 +1,236 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Evento · Reboot</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b1020">
+<link rel="stylesheet" href="globals.css"><link rel="stylesheet" href="styles.css">
+<script src="https://sdk.mercadopago.com/js/v2"></script>
+<script src="/env.js"></script>
+</head><body>
+<header class="nav"><div class="container nav__row">
+  <a class="logo" href="/">Reboot</a>
+  <nav class="nav__links"><a href="/vender" class="sell">Vender</a><a href="/help">Soporte</a></nav>
+  <button class="nav__toggle" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+</div></header>
+
+<main class="container section">
+  <article id="event" class="event">
+    <h1 id="title">Cargando…</h1>
+    <div class="meta-line" style="display:flex;align-items:center;gap:8px;margin:6px 0 4px">
+      <button id="favBtn" class="btn btn--outline" data-on="0">☆ Guardar</button>
+      <p id="meta" class="card__meta" style="margin:0"></p>
+    </div>
+    <div id="listingsWrap" style="margin-top:18px"></div>
+  </article>
+</main>
+
+<script>
+document.querySelector(".nav__toggle")?.addEventListener("click",()=>document.body.classList.toggle("menu-open"));
+
+const params=new URLSearchParams(location.search);
+const id=params.get('id');
+
+async function api(path,opts){ const r=await fetch(path,opts); if(!r.ok) throw new Error('API error'); return r.json(); }
+function listingHTML(li){
+  return `<div class="card" style="margin:10px 0;padding:12px">
+    <div class="card__body">
+      <p class="card__meta">Cantidad: <strong>${li.quantity}</strong> · Tipo: ${li.transferType||'digital'}</p>
+      <div class="card__bottom" style="justify-content:space-between">
+        <span class="pill">MXN ${Number(li.price).toLocaleString('es-MX')}</span>
+        <button class="btn btn--primary buy" data-listing="${li.id}">Comprar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+let FAVS = new Set();
+function updateFavBtn(){
+  const btn=document.getElementById('favBtn'); if(!btn) return;
+  const on = FAVS.has(id);
+  btn.dataset.on = on ? '1' : '0';
+  btn.textContent = on ? '★ Guardado' : '☆ Guardar';
+}
+
+async function favsLoad(){
+  try{
+    const r=await fetch('/api/my/favorites');
+    if(r.ok){
+      const j=await r.json();
+      FAVS = new Set(j.map(x=>x.entityId));
+      updateFavBtn();
+    }
+  }catch{}
+}
+
+async function load(){
+  try{
+    const ev=await api(`/api/events/${id}`);
+    document.getElementById('title').textContent=ev.title;
+    const date=new Date(ev.date).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+    document.getElementById('meta').textContent=`${ev.city} · ${ev.venue} · ${date}`;
+    const ls=await api(`/api/events/${id}/listings`);
+    const $wrap=document.getElementById('listingsWrap');
+    $wrap.innerHTML = ls.length ? ls.map(listingHTML).join('') : '<p class="muted">No hay entradas publicadas todavía.</p>';
+    await favsLoad();
+  }catch(e){
+    document.getElementById('event').innerHTML='<p>Evento no encontrado.</p>';
+  }
+}
+load();
+
+const data = await respRaw.json().catch(()=> ({}));
+
+    if(!respRaw.ok || !data?.id){
+      console.error('Mercado Pago error', data);
+      alert('No se pudo iniciar el pago: ' + (data?.message || data?.error || ('HTTP '+respRaw.status)));
+      // Fallback de redirección si el SDK no puede abrir el modal
+      if(data?.init_point || data?.sandbox_init_point){
+        location.href = data.init_point || data.sandbox_init_point;
+      }
+      return;
+    }
+
+    const mp = new MercadoPago((window.ENV && window.ENV.MP_PUBLIC_KEY) || 'TEST-xxxxxxxxxxxxxxxxxxxx', { locale:'es-MX' });
+    try{
+      mp.checkout({ preference:{ id: data.id }, autoOpen:true, render:{ container:null } });
+    }catch(sdkErr){
+      console.warn('SDK checkout falló, redirigiendo a init_point', sdkErr);
+      if(data?.init_point || data?.sandbox_init_point){
+        location.href = data.init_point || data.sandbox_init_point;
+      }else{
+        alert('No se pudo abrir el checkout.');
+      }
+    }
+  }catch(netErr){
+    console.error(netErr);
+    alert('No se pudo iniciar el pago (conexión).');
+  }finally{
+    btn.disabled = false;
+  }
+});const mp=new MercadoPago((window.ENV&&window.ENV.MP_PUBLIC_KEY)||'TEST-xxxxxxxxxxxxxxxxxxxx',{ locale:'es-MX' });
+      if(resp.id){ mp.checkout({ preference:{ id: resp.id }, autoOpen:true, render:{ container:null } }); }
+      else{ alert('Configura MP_ACCESS_TOKEN en .env para pagos reales (orden local creada).'); }
+    }catch(err){ alert('No se pudo iniciar el pago.'); }
+    return;
+  }
+
+  const fav=e.target.closest('#favBtn');
+  if(fav){
+    try{
+      const r=await fetch('/api/favorites/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entityType:'event', entityId:id})});
+      if(r.status===401){ location.href='/login'; return; }
+      if(r.ok){
+        const on = fav.dataset.on==='1';
+        if(on) FAVS.delete(id); else FAVS.add(id);
+        updateFavBtn();
+      }
+    }catch{}
+  }
+});
+
+// Atajo: Enter inicia compra (primera opción)
+document.addEventListener('keydown',(e)=>{
+  if(e.key==="Enter" && !e.shiftKey){
+    const firstBuy=document.querySelector('.buy');
+    if(firstBuy){ e.preventDefault(); firstBuy.click(); }
+  }
+});
+</script>
+
+<script defer src="/app.js"></script>
+<!-- === REBOOT evento.js inline (auto-render + checkout MP con fallback) === -->
+<script>
+(function(){
+  const $root   = document.getElementById('event-root') || document.body;
+  const $loader = document.getElementById('loader') || (()=>{ const d=document.createElement('div'); d.id='loader'; d.textContent='Cargando...'; document.body.appendChild(d); return d; })();
+  function qs(k){ return new URLSearchParams(location.search).get(k); }
+  async function j(u){ const r = await fetch(u,{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+
+  function render(ev){
+    const dt = new Date((ev.date||'') + 'T18:00:00');
+    const fecha = isNaN(dt) ? (ev.date||'') : dt.toLocaleDateString('es-MX',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+    const hora  = isNaN(dt) ? '' : dt.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+    const price = ev.price || (ev.listing && ev.listing.price) || 1500;
+    $root.innerHTML = `
+      <section class="event-hero">
+        <div class="card">
+          <div class="card-bg" style="background-image:url('${ev.image||'/assets/hero.jpg'}')"></div>
+          <div class="card-gradient"></div>
+          <div class="card-body">
+            <p class="kicker">Live ’25 Tour</p>
+            <h1 class="title">${ev.title||'Evento'}</h1>
+            <p class="venue">${ev.venue||''} · ${ev.city||''}</p>
+            <p class="when">${fecha}${hora?(', '+hora):''}</p>
+            <div class="actions">
+              <button class="cta buy" data-listing="${ev.listing?ev.listing.id:''}" data-fallback-price="${price}">Comprar entradas</button>
+            </div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  async function pay(listingId, fallbackPrice){
+    let body;
+    if(listingId){ body = { listingId: String(listingId) }; }
+    else{
+      const t = document.querySelector('.title')?.textContent || 'Entrada';
+      const v = document.querySelector('.venue')?.textContent || 'Reboot';
+      body = { items: [{ title: t+' · '+v, quantity:1, unit_price:Number(fallbackPrice||1500), currency_id:'MXN' }] };
+    }
+    const r = await fetch('/api/create_preference',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const data = await r.json().catch(()=> ({}));
+    if(!r.ok || !data?.id){
+      alert('No se pudo iniciar el pago: ' + (data?.message || data?.error || ('HTTP '+r.status)));
+      if(data?.init_point || data?.sandbox_init_point){ location.href = data.init_point || data.sandbox_init_point; }
+      return;
+    }
+    const pk = (window.ENV && window.ENV.MP_PUBLIC_KEY) || 'TEST-xxxxxxxxxxxxxxxxxxxx';
+    try{
+      const mp = new MercadoPago(pk,{ locale:'es-MX' });
+      mp.checkout({ preference:{ id:data.id }, autoOpen:true, render:{ container:null } });
+    }catch(e){
+      if(data?.init_point || data?.sandbox_init_point){ location.href = data.init_point || data.sandbox_init_point; }
+      else{ alert('No se pudo abrir el checkout.') }
+    }
+  }
+
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('.buy'); if(!btn) return;
+    btn.disabled = true; pay(btn.dataset.listing||'', btn.dataset.fallbackPrice).finally(()=> btn.disabled=false);
+  });
+
+  (async function boot(){
+    try{
+      let id = qs('id'); let ev;
+      if(id){
+        try{ ev = await j('/api/events/'+encodeURIComponent(id)); }
+        catch{ const arr = await j('/api/events'); if(!arr.length) throw new Error('sin_eventos'); ev = arr[0]; history.replaceState({},'', '?id='+encodeURIComponent(ev.id)); }
+      }else{
+        const arr = await j('/api/events'); if(!arr.length) throw new Error('sin_eventos'); ev = arr[0]; history.replaceState({},'', '?id='+encodeURIComponent(ev.id));
+      }
+      try{
+        const ls = await j('/api/listings?eventId='+encodeURIComponent(ev.id));
+        if(Array.isArray(ls) && ls.length){ ev.listing = ls[0]; if(!ev.price) ev.price = ls[0].price; }
+      }catch(_){}
+      $loader.remove(); render(ev);
+    }catch(e){
+      console.error(e); $loader.textContent = 'Evento no encontrado.';
+    }
+  })();
+})();
+</script>
+
+<style>
+.event-hero .card{ position:relative; overflow:hidden; border-radius:28px; height:520px; box-shadow:0 30px 60px rgba(0,0,0,.35); background:#0b1720; }
+.card-bg{ position:absolute; inset:0; background-size:cover; background-position:center; transform:scale(1.05); }
+.card-gradient{ position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.65) 0%, rgba(0,0,0,.2) 55%, rgba(0,0,0,.05) 100%); }
+.card-body{ position:absolute; inset:auto 0 0 0; padding:28px; color:#fff; display:flex; flex-direction:column; gap:10px; }
+.kicker{ opacity:.9; letter-spacing:.5px; font-weight:600; }
+.title{ font-size:48px; line-height:1.05; font-weight:800; text-shadow:0 5px 30px rgba(0,0,0,.45); }
+.venue,.when{ opacity:.95; font-size:18px; }
+.actions{ margin-top:16px; }
+.cta{ display:inline-flex; align-items:center; justify-content:center; padding:16px 24px; border:0; border-radius:28px; font-weight:800; background:#fff; color:#0a1520; cursor:pointer; min-width:260px; box-shadow:0 8px 22px rgba(0,0,0,.25); }
+.cta:disabled{ opacity:.6; cursor:not-allowed; }
+</style>
+</body></html>
+
+

@@ -1,0 +1,87 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="format-detection" content="telephone=no">
+<title>Centro de Ayuda · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+
+<header class="help-hero" role="banner">
+  <div class="container">
+    <h1>¡Hola! ¿Cómo podemos ayudarte?</h1>
+    <p class="help-hero__sub">Resuelve dudas sobre compras, ventas, pagos y seguridad. Todo en un mismo lugar.</p>
+
+    <div class="help-search" role="search" aria-label="Buscador del Centro de Ayuda">
+      <div class="help-input">
+        <span class="help-icon" aria-hidden="true">🔎</span>
+        <input id="kbQuery" placeholder="Busca por tema: valor nominal, transferencia, pagos…" autocomplete="off" aria-label="Buscar en el Centro de Ayuda">
+        <ul id="kbSuggest" class="kb-suggest" role="listbox" aria-label="Sugerencias" hidden></ul>
+      </div>
+      <button id="kbSearch" class="btn btn--primary" type="button" aria-label="Buscar artículos">Buscar</button>
+    </div>
+
+    <!-- BADGES AISLADAS -->
+    <div class="help-badges" aria-label="Garantías de Reboot">
+      <article class="help-badge">
+        <div class="i">🛡️</div>
+        <div class="t">
+          <strong>Protección al comprador</strong>
+          <small>Pago en custodia hasta confirmar</small>
+        </div>
+      </article>
+      <article class="help-badge">
+        <div class="i">💳</div>
+        <div class="t">
+          <strong>Pagos cifrados</strong>
+          <small>Procesamiento seguro</small>
+        </div>
+      </article>
+      <article class="help-badge">
+        <div class="i">💙</div>
+        <div class="t">
+          <strong>Valor nominal (+fees)</strong>
+          <small>Reventa fan-to-fan</small>
+        </div>
+      </article>
+      <article class="help-badge">
+        <div class="i">✅</div>
+        <div class="t">
+          <strong>Cuentas verificadas</strong>
+          <small>Email, teléfono e identidad</small>
+        </div>
+      </article>
+    </div>
+  </div>
+</header>
+
+<main class="container help-body">
+  <section>
+    <h3>Artículos destacados para fans</h3>
+    <div id="featured" class="help-grid" aria-live="polite"></div>
+  </section>
+
+  <section style="margin-top:20px">
+    <h3>Categorías y temas populares</h3>
+    <div id="cats" class="help-grid" aria-live="polite"></div>
+  </section>
+
+  <section id="resultsWrap" class="results-wrap" hidden>
+    <h3>Resultados</h3>
+    <div id="kbResults"></div>
+  </section>
+
+  <section class="faq">
+    <h3>Preguntas rápidas</h3>
+    <div id="faqList" class="faq-list"></div>
+  </section>
+
+  <div class="kb-footer">
+    <span>¿Necesitas más ayuda? Te escuchamos.</span>
+    <a class="btn btn--outline" href="/contacto">Contáctanos</a>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script defer src="/help.js"></script>
+</body></html>

@@ -1,0 +1,31 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Iniciar sesión · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+<script defer src="/app.js"></script>
+<main class="container section" style="max-width:520px">
+  <div class="card card--elev"><div class="card__body">
+    <h1>Regístrate o entra</h1>
+    <div class="form" style="margin-top:12px">
+      <button class="btn btn--outline" id="gBtn">Continuar con Google (demo)</button>
+      <div class="menu-sep"></div>
+      <div class="input"><label>Correo</label><input id="email" type="email" placeholder="tucorreo@ejemplo.com" required></div>
+      <div class="input"><label>Contraseña</label><input id="pass" type="password" required></div>
+      <div class="form-actions">
+        <a class="link" href="/signup">Crear cuenta</a>
+        <button class="btn btn--primary" id="loginBtn">Iniciar sesión</button>
+      </div>
+      <small class="muted">Al continuar aceptas nuestros <a class="link" href="/terms">términos</a>.</small>
+    </div>
+  </div></div>
+</main>
+<script>
+document.getElementById("loginBtn").addEventListener("click", async ()=>{
+  const email=document.getElementById("email").value.trim(), pass=document.getElementById("pass").value;
+  const r=await fetch("/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pass})});
+  if(r.ok) location.href="/perfil"; else alert("Credenciales inválidas");
+});
+document.getElementById("gBtn").addEventListener("click", ()=>alert("Conectar Google cuando activemos Firebase Auth."));
+</script>
+</body></html>

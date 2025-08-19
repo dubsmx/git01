@@ -1,0 +1,51 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Artículo · Centro de Ayuda · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+<script defer src="/app.js"></script>
+
+<main class="container section article">
+  <a class="link" href="/help">← Centro de Ayuda</a>
+  <h1 id="aTitle">Cargando…</h1>
+  <p class="meta" id="aMeta"></p>
+  <article id="aContent" class="content"></article>
+
+  <div class="feedback">
+    <span>¿Te fue útil?</span>
+    <button class="btn btn--outline" id="fbYes">Sí</button>
+    <button class="btn btn--outline" id="fbNo">No</button>
+    <span id="fbMsg" class="muted"></span>
+  </div>
+
+  <section class="related">
+    <h3>Relacionados</h3>
+    <ul id="aRelated" class="help-list"></ul>
+  </section>
+</main>
+
+<script>
+(async function(){
+  const $ = sel => document.querySelector(sel);
+  const slug = location.pathname.split("/").pop();
+  const art = await fetch("/api/help/article/"+slug).then(r=>r.json()).catch(()=>null);
+  if(!art || art.error){ $("#aTitle").textContent="Artículo no encontrado"; $("#aContent").textContent=""; return; }
+  $("#aTitle").textContent = art.title;
+  $("#aMeta").textContent = "Actualizado recientemente";
+  $("#aContent").innerHTML = art.body;
+
+  const rel = (await fetch("/api/help").then(r=>r.json())).all
+    .filter(a=>a.slug!==slug).slice(0,6);
+  $("#aRelated").innerHTML = rel.map(a=>`<li><a href="/help/${a.slug}">${a.title}</a></li>`).join("");
+
+  document.getElementById("fbYes").addEventListener("click", async ()=>{
+    await fetch("/api/help/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug, value:1})});
+    document.getElementById("fbMsg").textContent="¡Gracias por tu opinión!";
+  });
+  document.getElementById("fbNo").addEventListener("click", async ()=>{
+    await fetch("/api/help/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug, value:0})});
+    document.getElementById("fbMsg").textContent="Gracias, lo usaremos para mejorar.";
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,27 @@
+﻿<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Contáctanos · Reboot</title>
+<link rel="stylesheet" href="/globals.css"><link rel="stylesheet" href="/styles.css">
+</head><body>
+<script defer src="/app.js"></script>
+<main class="container section" style="max-width:720px">
+  <h1>Contáctanos</h1>
+  <form id="f" class="newsletter__form" style="flex-direction:column;gap:10px">
+    <input name="name" placeholder="Tu nombre" required>
+    <input name="email" type="email" placeholder="Tu correo" required>
+    <textarea name="msg" rows="5" placeholder="Cuéntanos tu caso" required></textarea>
+    <button class="btn btn--primary">Enviar</button>
+  </form>
+  <p id="m" class="muted"></p>
+</main>
+<script>
+  const f=document.getElementById("f"), m=document.getElementById("m");
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const obj=Object.fromEntries(new FormData(f).entries());
+    const r=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)});
+    m.textContent=r.ok?"Gracias, te contactaremos pronto.":"No se pudo enviar. Intenta más tarde.";
+    if(r.ok) f.reset();
+  });
+</script>
+</body></html>
